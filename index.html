@@ -39,7 +39,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="dns-prefetch" href="https://lh3.googleusercontent.com">
-<link rel="preload" href="data.js?v=97af5c6557" as="script" fetchpriority="high">
+<link rel="preload" href="data.js?v=2de56bd0a9" as="script" fetchpriority="high">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <!-- fonts do not block the first paint: system font first, swap when loaded -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&family=Unbounded:wght@600&display=swap" media="print" onload="this.media='all'">
@@ -828,7 +828,7 @@ tr.skel td{padding:10px 8px}
   if(phone) map.setView([39.18,-8.64],6); else map.fitBounds([[36.95,-9.52],[42.16,-6.19]],{padding:[8,8]});
 })();
 </script>
-<script src="data.js?v=97af5c6557"></script>
+<script src="data.js?v=2de56bd0a9"></script>
 <script>
 (function(){
 // Owner / visitor feedback (Google Forms). Empty strings = feature hidden.
@@ -945,7 +945,9 @@ Object.assign(I18N.pt,{fee_g:{sauna:"Suplemento da sauna",hammam:"Suplemento do 
 Object.assign(I18N.ru,{s_rec:"Рекомендуемые",bk_wi:"Без брони",bk_wi_via:"Без брони; записаться можно: {0}",hrs_rest:"остальные дни: нет данных",nodata:"нет данных"});
 Object.assign(I18N.en,{s_rec:"Recommended",bk_wi:"No booking needed",bk_wi_via:"No booking needed; you can book via: {0}",hrs_rest:"other days: no data",nodata:"no data"});
 Object.assign(I18N.pt,{s_rec:"Recomendados",bk_wi:"Sem reserva",bk_wi_via:"Sem reserva; pode marcar por: {0}",hrs_rest:"outros dias: sem dados",nodata:"sem dados"});
-Object.assign(I18N.ru,{bk_wi_how:"Без брони; записаться можно {0}"});Object.assign(I18N.en,{bk_wi_how:"No booking needed; you can book {0}"});Object.assign(I18N.pt,{bk_wi_how:"Sem reserva; pode marcar {0}"});
+Object.assign(I18N.ru,{bk_wi_how:"Без брони; записаться можно {0}"});
+// UI 30.11.2026: the end of a season grid alone (wk_valid_show "to"); a closed place's row gives only its closure dates (cl_per_s, cl_from_s: without a published end)
+Object.assign(I18N.ru,{hrs_until:"Эти часы действуют по {0}",cl_from_s:"с {0}",cl_per_s:"с {0} по {1}"});Object.assign(I18N.en,{hrs_until:"These hours apply until {0}",cl_from_s:"from {0}",cl_per_s:"from {0} to {1}"});Object.assign(I18N.pt,{hrs_until:"Este horário vale até {0}",cl_from_s:"desde {0}",cl_per_s:"de {0} a {1}"});Object.assign(I18N.en,{bk_wi_how:"No booking needed; you can book {0}"});Object.assign(I18N.pt,{bk_wi_how:"Sem reserva; pode marcar {0}"});
 Object.assign(I18N.ru,{bk_grp:"Бронь",bk_free:"Можно без брони",bk_onl:"Онлайн-бронь",clear_q:"Очистить поиск",undo_f:"Снять «{0}»",zero_f:"Ничего не нашлось",placepage:"Страница места",d_where:"Где",geo_pick:"Выбрать район"});
 Object.assign(I18N.en,{bk_grp:"Booking",bk_free:"No booking needed",bk_onl:"Book online",clear_q:"Clear search",undo_f:"Remove “{0}”",zero_f:"Nothing found",placepage:"Place page",d_where:"Where",geo_pick:"Choose an area"});
 Object.assign(I18N.pt,{bk_grp:"Reserva",bk_free:"Sem reserva",bk_onl:"Reserva online",clear_q:"Limpar pesquisa",undo_f:"Retirar «{0}»",zero_f:"Nada encontrado",placepage:"Página do local",d_where:"Localização",geo_pick:"Escolher zona"});
@@ -1105,6 +1107,9 @@ function applyDay(){ const td=nowL("Europe/Lisbon").date; if(td===DAY) return fa
     if(o.status) p.status=o.status; else delete p.status; if(o.wk) p.wk=o.wk; else delete p.wk; p.hmode=o.hmode; p.hl=o.hl; if(!p.hl) delete p.hl;
     const c=p.closed_period; if(c&&c[0]<=td&&(c[1]==null||td<=c[1])&&!p.status) p.status="closed";
     const v=p.wk_valid; if(v&&p.wk&&!(v[0]<=td&&td<=v[1])){ delete p.wk; p.hmode="text_only"; }
+    /* UI 30.11.2026 (coordinator, Banya Portugal): wk_day_from {weekday: date} = that weekday's hours apply from the date; before it the day is a
+       day off for the status, the week table and the filters. The date is a technical boundary and is never printed */
+    const df=p.wk_day_from; if(df&&p.wk){ let w2=null; for(const d in df) if(td<df[d]) (w2=w2||p.wk.slice())[+d]="x"; if(w2) p.wk=w2; }
     const h0=o.hl; if(h0&&h0.visit_until&&td>h0.visit_until){ const h=Object.assign({},h0); delete h.visit_until;
       if(h0.visit_next!=null) h.visit_from_eur=h0.visit_next; else ["visit_from_eur","visit_minutes","visit_when","visit_conditions"].forEach(k=>delete h[k]);
       delete h.visit_next; h.sort_eur=h.visit_from_eur!=null?h.visit_from_eur:h.treatment_from_eur; if(h.sort_eur==null) delete h.sort_eur; p.hl=h; }
@@ -1720,7 +1725,16 @@ function wkCompact(w){ const g=[]; w.forEach((x,i)=>{ const L=g[g.length-1]; if(
 // «Открыто», «Закрыто · откроется в 19:00»; the line «Сессии по записи на сайте» (owner 1207, no slot grid) follows it. A schedule with no session
 // read (Nomad Steam) has no hours: that line alone. hoursLine(p,true) leaves the session line out (hoursCell puts it after the «week» button)
 const schLine=p=>p.sch?`<div class="hs sched">${esc(t("sch_book"))}</div>`:"";
-function hoursLine(p,noSch){ const r=hoursLine0(p); return noSch||!p.wk?r:r+schLine(p); }
+// UI 30.11.2026 (RV2 r3 minor; coordinator, second decision): a temporarily closed place (status closed, also inside a dated closure) and a place
+// not open yet (soon) do not show their hours in the row, the desktop hours column or the map preview as if they were open («ежедневно 8:00 до
+// 20:00» by the «временно закрыто» tag). The status is said once, by the tag at the name; the hours slot gives only the closure dates
+// («с 23.11.2026 по 20.02.2027», «с 31.10.2026») and is empty without them (soon: no opening date in the data). The card keeps the week table
+// and the hours text (and the dated closure line under them), never «Открыто». stSlot: null = an ordinary place, a string (maybe "") = the slot
+const hasHrs=p=>!!(p.wk||p.sch||((p.tr||{})[LANG]||{}).hs||(LANG==="ru"&&p.hours_short));
+function stSlot(p){ if((p.status!=="closed"&&p.status!=="soon")||!hasHrs(p)) return null; const c=p.closed_period, td=DAY, f=d=>`${d.slice(8,10)}.${d.slice(5,7)}.${d.slice(0,4)}`;
+  const txt=p.status==="closed"&&c&&c[0]<=td&&(c[1]==null||td<=c[1])?(c[1]==null?t("cl_from_s",f(c[0])):t("cl_per_s",f(c[0]),f(c[1]))):"";
+  return txt?`<div class="hs na"><span>${esc(txt)}</span></div>`:""; }
+function hoursLine(p,noSch){ const sl=stSlot(p); if(sl!=null) return sl; const r=hoursLine0(p); return noSch||!p.wk?r:r+schLine(p); }
 function hoursLine0(p){ const w=p.wk; if(!w){ if(p.sch) return schLine(p);
     const h=((p.tr||{})[LANG]||{}).hs; return h?`<span class="dim">${esc(h)}</span>`:""; }
   // ^ phone row: hours text as written when there is no weekly grid (RV2 13.11)
@@ -1733,7 +1747,7 @@ function hoursLine0(p){ const w=p.wk; if(!w){ if(p.sch) return schLine(p);
   if(same) parts.push(is24(w[0])?t("h24"):`${t("daily")} ${rngT(w[0])}`); else if(Array.isArray(x)&&!past) parts.push(`${t("today")} ${rngT(x)}`); else if(x==="x"&&!s) parts.push(`${t("today")} ${t("dayoff")}`);
   if(!s&&!parts.length) return "";
   return `<div class="hs ${s?s.st:"na"}">${s?`<i class="hdot"></i><b>${esc(s.lab)}</b> `:""}${parts.length?`<span>${s?"· ":""}${esc(parts.join(" · "))}</span>`:""}</div>`; }
-function hoursCell(p){ useNow(p); if(p.sch&&!p.wk) return hoursLine(p);
+function hoursCell(p){ useNow(p); const sl=stSlot(p); if(sl!=null) return sl; if(p.sch&&!p.wk) return hoursLine(p);
   if(p.wk){ const hl=hoursLine(p,true); if(allSame(p.wk)||(p.wk[NOW.d]==null&&wkCompact(p.wk).full)) return hl+schLine(p);  /* a partial grid on an unknown day lists every known day (when they fit) */ return `<button type="button" class="hbtn" data-hrs="${p._i}" aria-label="${esc(t("weekhrs"))}">${hl}<div class="tdy"><span class="wkmore">${esc(t("weekshort"))}${ico("cd","ic-s")}</span></div></button>${schLine(p)}`; }
   const h=((p.tr||{})[LANG]||{}).hs||(LANG==="ru"?p.hours_short:null); return h?`<span class="dim">${esc(h)}</span>`:""; }
 // FX 16.11.2026: a seasonal grid names its dates, a dated closure is named under the hours (the same lines as the place pages)
@@ -1741,7 +1755,9 @@ function hoursCell(p){ useNow(p); if(p.sch&&!p.wk) return hoursLine(p);
 // the hours of the card (and the place page); the list row and the map preview do not show it
 function hrsDates(p){ const f=d=>`${d.slice(8,10)}.${d.slice(5,7)}.${d.slice(0,4)}`, out=[], td=DAY;
   { const hn=tr(p,"hours_note"); if(hn) out.push(hn); }
-  if(p.wk_valid&&p.wk) out.push(t("hrs_valid",f(p.wk_valid[0]),f(p.wk_valid[1]))); const c=p.closed_period; if(c&&(c[1]==null||c[1]>=td)) out.push(c[1]==null?t("closed_from",f(c[0])):t("closed_per",f(c[0]),f(c[1])));
+  /* UI 30.11.2026 (owner questions 5.7, 5.8): wk_valid_show "to" prints only the end («Эти часы действуют по 31.07.2027», Cantanhede: the start was the
+     date the PDF was published), "none" prints nothing (Almodôvar, Agua Riverside: a technical boundary); the boundary itself still acts (applyDay) */
+  if(p.wk_valid&&p.wk&&p.wk_valid_show!=="none") out.push(p.wk_valid_show==="to"?t("hrs_until",f(p.wk_valid[1])):t("hrs_valid",f(p.wk_valid[0]),f(p.wk_valid[1]))); const c=p.closed_period; if(c&&(c[1]==null||c[1]>=td)) out.push(c[1]==null?t("closed_from",f(c[0])):t("closed_per",f(c[0]),f(c[1])));
   return out.map(x=>`<div class="sub">${esc(x)}</div>`).join(""); }
 function weekTable(wk){ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b); const g=[];
   wk.forEach((x,i)=>{ const L=g[g.length-1]; if(L&&same(L.x,x)&&L.b===i-1) L.b=i; else g.push({a:i,b:i,x}); });
@@ -1900,8 +1916,12 @@ function detail(p){const a=p.access||{};
     /* INT1 28.11.2026 (RV1): p.hx (build) = the hours text says more than the grid («по записи», women's and men's days, season months):
        the card shows it, as the only line when the row already shows the whole week, else under the week table. A place with an hours note
        (hours_note) shows its hours in the block too, so the note stands under the hours and not alone */
-    const one=allSame(w||[])||(w&&w[NOW.d]==null&&wkCompact(w).full), hn=tr(p,"hours_note"), hx=p.hx&&ht;
-    add(t("d_hours"), w?((one?(hx?`<div>${esc(ht)}</div>`:hn?weekTable(w):""):weekTable(w)+(hx?`<div class="sub">${esc(ht)}</div>`:""))+hrsDates(p)+(p.sch?`<div class="sub">${esc(t("sch_note"))}</div>`:"")):[ht&&(ht!==hs||hn)?`<div>${esc(ht)}</div>`:"", hrsDates(p)].filter(Boolean).join("")); }
+    /* UI 30.11.2026 (owner question 5.5): under the week table only the qualifier (hours_qual, by id: «сб и вс только для сборов и по брони»,
+       the other season), not the full text; hx (the full text) stays only for a place without a decision in hours_qual_*.json. A row that shows
+       a closed or not-yet-open place without its hours (stSlot) leaves the week table and the hours text to the card */
+    const cl=stSlot(p)!=null, one=!cl&&(allSame(w||[])||(w&&w[NOW.d]==null&&wkCompact(w).full)), hn=tr(p,"hours_note"), hx=p.hx&&ht, hq=w?tr(p,"hours_qual"):"";
+    const hd=hrsDates(p);  /* UI 30.11.2026: any line under the hours (qualifier, note, season dates, dated closure) stands under the hours, not alone */
+    add(t("d_hours"), w?((one?(hx?`<div>${esc(ht)}</div>`:(hn||hq||hd)?weekTable(w):""):weekTable(w)+(hx?`<div class="sub">${esc(ht)}</div>`:""))+(hq?`<div class="sub">${esc(hq)}</div>`:"")+hd+(p.sch?`<div class="sub">${esc(t("sch_note"))}</div>`:"")):[ht&&(ht!==hs||hn||cl)?`<div>${esc(ht)}</div>`:"", hrsDates(p)].filter(Boolean).join("")); }
   add(t("d_social"), socHTML(p));
   // ratings are shown in the row (both platforms); the card does not repeat them
   if(LANG==="ru") add(t("d_lists"), esc((p.lists||[]).join(", ")));
